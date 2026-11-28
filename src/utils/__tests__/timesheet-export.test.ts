@@ -64,7 +64,8 @@ const mockEntries: TimeEntryListItem[] = [
 const mockEntriesWithRates: TimeEntryListItem[] = [
   {
     id: 'e1', date: '2024-06-10', startTime: '08:00:00', endTime: '09:00:00',
-    hours: '1.00', adjustedHours: '2.00', description: 'Test', consultantId: 'u1', consultantName: 'John',
+    hours: '1.00', adjustedStartTime: '08:00:00', adjustedEndTime: '10:00:00', adjustedHours: '2.00',
+    description: 'Test', consultantId: 'u1', consultantName: 'John',
     projectId: 'p1', projectName: 'Project A', subphaseId: null, subphaseName: '', phaseName: null,
     ticketId: null, ticketCode: '', ticketTitle: '',
     billingRate: '120.00', costRate: '60.00',
@@ -125,6 +126,37 @@ describe('exportToExcel - rate columns', () => {
     const lastRow = sheetData[sheetData.length - 1]
     expect(lastRow[6]).toBe('Total:')
     expect(lastRow[7]).toBe('2.00') // soma de adjustedHours, nao o totalHours (de hours) recebido via prop
+  })
+
+  it('usa adjustedStartTime/adjustedEndTime nas colunas Início/Fim quando hoursField = adjustedHours', () => {
+    exportToExcel({
+      entries: mockEntriesWithRates, totalHours: '1.00', currentMonth: '2024-06',
+      showConsultantColumn: false, hoursField: 'adjustedHours',
+    })
+    const sheetData = vi.mocked(XLSX.utils.aoa_to_sheet).mock.calls[0][0] as string[][]
+    // real: 08:00-09:00 (1h); ajustado: 08:00-10:00 (2h) - linha deve refletir o intervalo ajustado, nao o real
+    expect(sheetData[1][5]).toBe('08:00')
+    expect(sheetData[1][6]).toBe('10:00')
+  })
+
+  it('mantem startTime/endTime reais nas colunas Início/Fim quando hoursField = hours', () => {
+    exportToExcel({
+      entries: mockEntriesWithRates, totalHours: '1.00', currentMonth: '2024-06',
+      showConsultantColumn: false, hoursField: 'hours',
+    })
+    const sheetData = vi.mocked(XLSX.utils.aoa_to_sheet).mock.calls[0][0] as string[][]
+    expect(sheetData[1][5]).toBe('08:00')
+    expect(sheetData[1][6]).toBe('09:00')
+  })
+
+  it('usa startTime/endTime reais como fallback quando adjustedStartTime/adjustedEndTime nao existem', () => {
+    exportToExcel({
+      entries: mockEntries, totalHours: '1.00', currentMonth: '2024-06',
+      showConsultantColumn: false, hoursField: 'adjustedHours',
+    })
+    const sheetData = vi.mocked(XLSX.utils.aoa_to_sheet).mock.calls[0][0] as string[][]
+    expect(sheetData[1][5]).toBe('08:00')
+    expect(sheetData[1][6]).toBe('09:00')
   })
 
   it('adiciona Total cliente/Total consultor usando valores reais por padrão', () => {

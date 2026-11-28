@@ -126,13 +126,21 @@ describe('useTimesheetList', () => {
       expect(result.current.totalHours).toBe('8.00')
     })
 
-    it('updateEntryAdjustedHours atualiza a entrada em memoria sem refetch', async () => {
-      mockGetTimeEntryList.mockResolvedValue({ entries: [{ id: 'e1', hours: '3.00', adjustedHours: '3.00' }], totalHours: '3.00' })
+    it('updateEntryAdjustedTime atualiza a entrada em memoria sem refetch', async () => {
+      // Formato realista da API (coluna `time` do Postgres devolve "HH:MM:SS")
+      mockGetTimeEntryList.mockResolvedValue({
+        entries: [{ id: 'e1', hours: '3.00', startTime: '08:00:00', endTime: '11:00:00', adjustedStartTime: '08:00:00', adjustedEndTime: '11:00:00', adjustedHours: '3.00' }],
+        totalHours: '3.00',
+      })
       const { result } = renderHook(() => useTimesheetList())
       await waitFor(() => expect(result.current.loading).toBe(false))
 
-      act(() => { result.current.updateEntryAdjustedHours('e1', '5.00') })
+      act(() => {
+        result.current.updateEntryAdjustedTime('e1', { adjustedStartTime: '08:00:00', adjustedEndTime: '13:00:00', adjustedHours: '5.00' })
+      })
 
+      expect(result.current.entries[0].adjustedStartTime).toBe('08:00:00')
+      expect(result.current.entries[0].adjustedEndTime).toBe('13:00:00')
       expect(result.current.entries[0].adjustedHours).toBe('5.00')
       expect(mockGetTimeEntryList).toHaveBeenCalledTimes(1)
     })

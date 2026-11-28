@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useTimesheetList } from '../hooks/use-timesheet-list';
+import { useColumnVisibility } from '../hooks/use-column-visibility';
 import { ListFilters } from '../components/timesheet-list/list-filters';
 import { ListTable } from '../components/timesheet-list/list-table';
+import { ColumnsMenu } from '../components/timesheet-list/columns-menu';
 import { ExportButtons } from '../components/timesheet-list/export-buttons';
 import { ImportModal } from '../components/timesheet-list/import-modal';
 import { SidebarLayout } from '../components/ui/sidebar-layout';
@@ -23,9 +25,13 @@ export default function TimesheetListPage() {
     isSuperAdmin,
     user,
     refetch,
-    updateEntryAdjustedHours,
+    updateEntryAdjustedTime,
   } = useTimesheetList();
   const [showImportModal, setShowImportModal] = useState(false);
+  const {
+    showSubphase, showTicket, showDescription, showAdjustedBlock,
+    toggleSubphase, toggleTicket, toggleDescription, toggleAdjustedBlock, resetToDefault,
+  } = useColumnVisibility(user!.id);
 
   const selectedProjectName = filters.projectId ? projects.find(p => p.id === filters.projectId)?.name : undefined;
   const selectedConsultantName = filters.consultantId ? consultants.find(c => c.id === filters.consultantId)?.name : undefined;
@@ -52,6 +58,18 @@ export default function TimesheetListPage() {
               showConsultantColumn={isAdminOrGestor}
               isSuperAdmin={isSuperAdmin}
               disabled={loading || entries.length === 0}
+            />
+            <ColumnsMenu
+              isSuperAdmin={isSuperAdmin}
+              showSubphase={showSubphase}
+              showTicket={showTicket}
+              showDescription={showDescription}
+              showAdjustedBlock={showAdjustedBlock}
+              onToggleSubphase={toggleSubphase}
+              onToggleTicket={toggleTicket}
+              onToggleDescription={toggleDescription}
+              onToggleAdjustedBlock={toggleAdjustedBlock}
+              onReset={resetToDefault}
             />
             <Button variant="ghost" size="sm" onClick={() => setShowImportModal(true)}>
               <Upload className="w-4 h-4 mr-1" /> Importar
@@ -81,7 +99,11 @@ export default function TimesheetListPage() {
           filtering={filtering}
           showConsultantColumn={isAdminOrGestor}
           isSuperAdmin={isSuperAdmin}
-          onAdjustedHoursSaved={updateEntryAdjustedHours}
+          showSubphase={showSubphase}
+          showTicket={showTicket}
+          showDescription={showDescription}
+          showAdjustedBlock={showAdjustedBlock}
+          onAdjustedTimeSaved={updateEntryAdjustedTime}
         />
       </div>
 

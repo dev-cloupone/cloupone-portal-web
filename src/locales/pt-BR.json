@@ -515,9 +515,12 @@
     "hoursColumn": "Horas",
     "descriptionColumn": "Descrição",
     "totalLabel": "Total:",
+    "adjustedStartColumn": "Início ajustado",
+    "adjustedEndColumn": "Fim ajustado",
     "adjustedHoursColumn": "Horas ajustadas",
     "adjustedHoursTotalLabel": "Total ajustado:",
-    "adjustedHoursUpdated": "Horas ajustadas salvas.",
+    "adjustedHoursUpdated": "Horário ajustado salvo.",
+    "adjustedStartBeforeEnd": "Início ajustado deve ser anterior ao fim ajustado.",
     "exportOptionsTitle": "Opções de exportação",
     "exportSumByLabel": "Somar por",
     "exportByHours": "Horas apontadas",
@@ -549,6 +552,8 @@
     "importedSuccess_other": "{{count}} apontamentos importados com sucesso!",
     "skippedLines": "{{count}} linha ignorada",
     "skippedLines_other": "{{count}} linhas ignoradas",
+    "columnsButtonLabel": "Colunas",
+    "resetColumnsLabel": "Restaurar padrão",
     "statusColumn": "Status"
   },
   "expenses": {

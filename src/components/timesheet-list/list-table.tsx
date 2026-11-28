@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, type FocusEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Table, TableHead, TableBody, TableRow, TableHeader, TableCell } from '../ui/table';
 import { useToastStore } from '../../stores/toast.store';
 import { formatApiError } from '../../services/api';
 import * as timeEntryService from '../../services/time-entry.service';
 import type { TimeEntryListItem } from '../../types/time-entry.types';
+import { resolveAdjustedTime } from '../../utils/adjusted-time';
 
 interface ListTableProps {
   entries: TimeEntryListItem[];
@@ -13,12 +14,41 @@ interface ListTableProps {
   filtering: boolean;
   showConsultantColumn: boolean;
   isSuperAdmin: boolean;
-  onAdjustedHoursSaved: (entryId: string, adjustedHours: string) => void;
+  showSubphase: boolean;
+  showTicket: boolean;
+  showDescription: boolean;
+  showAdjustedBlock: boolean;
+  onAdjustedTimeSaved: (entryId: string, adjusted: { adjustedStartTime: string; adjustedEndTime: string; adjustedHours: string }) => void;
+}
+
+interface AdjustedTimeDraft {
+  adjustedStartTime: string;
+  adjustedEndTime: string;
 }
 
 function formatDate(dateStr: string): string {
   const [y, m, d] = dateStr.split('-');
   return `${d}/${m}/${y}`;
+}
+
+function AdjustedHeaders() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <TableHeader className="text-center">{t('timesheet.adjustedStartColumn')}</TableHeader>
+      <TableHeader className="text-center">{t('timesheet.adjustedEndColumn')}</TableHeader>
+      <TableHeader className="text-right">{t('timesheet.adjustedHoursColumn')}</TableHeader>
+    </>
+  );
+}
+
+function AdjustedTotalSpacer() {
+  return (
+    <>
+      <td className="px-4 py-3.5" />
+      <td className="px-4 py-3.5" />
+    </>
+  );
 }
 
 function SkeletonRow({ cols }: { cols: number }) {
@@ -33,24 +63,70 @@ function SkeletonRow({ cols }: { cols: number }) {
   );
 }
 
-export function ListTable({ entries, totalHours, loading, filtering, showConsultantColumn, isSuperAdmin, onAdjustedHoursSaved }: ListTableProps) {
+export function ListTable({ entries, totalHours, loading, filtering, showConsultantColumn, isSuperAdmin, showSubphase, showTicket, showDescription, showAdjustedBlock, onAdjustedTimeSaved }: ListTableProps) {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
-  const [adjustedHoursDraft, setAdjustedHoursDraft] = useState<Record<string, string>>({});
-  const colCount = (showConsultantColumn ? 9 : 8) + (isSuperAdmin ? 1 : 0);
+  const [adjustedTimeDraft, setAdjustedTimeDraft] = useState<Record<string, AdjustedTimeDraft>>({});
+  const colCount =
+    (showConsultantColumn ? 6 : 5)
+    + (showSubphase ? 1 : 0)
+    + (showTicket ? 1 : 0)
+    + (showDescription ? 1 : 0)
+    + (isSuperAdmin && showAdjustedBlock ? 3 : 0);
+  const totalLabelColSpan =
+    4 // Data, Projeto, Início, Fim (fixas, antes da coluna Horas)
+    + (showConsultantColumn ? 1 : 0)
+    + (showSubphase ? 1 : 0)
+    + (showTicket ? 1 : 0);
 
-  async function handleAdjustedHoursBlur(entry: TimeEntryListItem, value: string) {
-    if (Number(value) === Number(entry.adjustedHours ?? 0)) return;
+  function defaultDraft(entry: TimeEntryListItem): AdjustedTimeDraft {
+    const { start, end } = resolveAdjustedTime(entry);
+    return {
+      adjustedStartTime: start.slice(0, 5),
+      adjustedEndTime: end.slice(0, 5),
+    };
+  }
+
+  function draftOf(entry: TimeEntryListItem): AdjustedTimeDraft {
+    return adjustedTimeDraft[entry.id] ?? defaultDraft(entry);
+  }
+
+  function setDraftField(entry: TimeEntryListItem, field: keyof AdjustedTimeDraft, value: string) {
+    setAdjustedTimeDraft((prev) => ({
+      ...prev,
+      [entry.id]: { ...(prev[entry.id] ?? defaultDraft(entry)), [field]: value },
+    }));
+  }
+
+  async function handleAdjustedTimeBlur(entry: TimeEntryListItem, e: FocusEvent<HTMLInputElement>) {
+    const movingToSiblingInRow = e.relatedTarget instanceof HTMLElement && e.relatedTarget.dataset.rowId === entry.id;
+    if (movingToSiblingInRow) return;
+
+    const draft = draftOf(entry);
+    const current = defaultDraft(entry);
+    if (draft.adjustedStartTime === current.adjustedStartTime && draft.adjustedEndTime === current.adjustedEndTime) return;
+    if (draft.adjustedStartTime >= draft.adjustedEndTime) {
+      addToast(t('timesheet.adjustedStartBeforeEnd'), 'error');
+      return;
+    }
     try {
-      const updated = await timeEntryService.updateAdjustedHours(entry.id, value);
-      onAdjustedHoursSaved(entry.id, updated.adjustedHours ?? value);
+      const updated = await timeEntryService.updateAdjustedTime(entry.id, draft.adjustedStartTime, draft.adjustedEndTime);
+      onAdjustedTimeSaved(entry.id, {
+        adjustedStartTime: updated.adjustedStartTime ?? draft.adjustedStartTime,
+        adjustedEndTime: updated.adjustedEndTime ?? draft.adjustedEndTime,
+        adjustedHours: updated.adjustedHours ?? '0.00',
+      });
+      setAdjustedTimeDraft((prev) => {
+        const { [entry.id]: _removed, ...rest } = prev;
+        return rest;
+      });
       addToast(t('timesheet.adjustedHoursUpdated'), 'success');
     } catch (err) {
       addToast(formatApiError(err), 'error');
     }
   }
 
-  const totalAdjustedHours = entries.reduce((sum, e) => sum + Number(adjustedHoursDraft[e.id] ?? e.adjustedHours ?? 0), 0).toFixed(2);
+  const totalAdjustedHours = entries.reduce((sum, e) => sum + Number(e.adjustedHours ?? 0), 0).toFixed(2);
 
   if (loading) {
     return (
@@ -60,13 +136,13 @@ export function ListTable({ entries, totalHours, loading, filtering, showConsult
             <TableHeader>{t('timesheet.dateColumn')}</TableHeader>
             {showConsultantColumn && <TableHeader>{t('timesheet.consultantColumn')}</TableHeader>}
             <TableHeader>{t('timesheet.projectColumn')}</TableHeader>
-            <TableHeader>{t('timesheet.subphaseColumn')}</TableHeader>
-            <TableHeader>{t('timesheet.ticketColumn')}</TableHeader>
+            {showSubphase && <TableHeader>{t('timesheet.subphaseColumn')}</TableHeader>}
+            {showTicket && <TableHeader>{t('timesheet.ticketColumn')}</TableHeader>}
             <TableHeader>{t('timesheet.startColumn')}</TableHeader>
             <TableHeader>{t('timesheet.endColumn')}</TableHeader>
             <TableHeader>{t('timesheet.hoursColumn')}</TableHeader>
-            {isSuperAdmin && <TableHeader>{t('timesheet.adjustedHoursColumn')}</TableHeader>}
-            <TableHeader>{t('timesheet.descriptionColumn')}</TableHeader>
+            {isSuperAdmin && showAdjustedBlock && <AdjustedHeaders />}
+            {showDescription && <TableHeader>{t('timesheet.descriptionColumn')}</TableHeader>}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -93,57 +169,74 @@ export function ListTable({ entries, totalHours, loading, filtering, showConsult
           <TableHeader>{t('timesheet.dateColumn')}</TableHeader>
           {showConsultantColumn && <TableHeader>{t('timesheet.consultantColumn')}</TableHeader>}
           <TableHeader>{t('timesheet.projectColumn')}</TableHeader>
-          <TableHeader>{t('timesheet.subphaseColumn')}</TableHeader>
-          <TableHeader>{t('timesheet.ticketColumn')}</TableHeader>
+          {showSubphase && <TableHeader>{t('timesheet.subphaseColumn')}</TableHeader>}
+          {showTicket && <TableHeader>{t('timesheet.ticketColumn')}</TableHeader>}
           <TableHeader>{t('timesheet.startColumn')}</TableHeader>
           <TableHeader>{t('timesheet.endColumn')}</TableHeader>
           <TableHeader className="text-right">{t('timesheet.hoursColumn')}</TableHeader>
-          {isSuperAdmin && <TableHeader className="text-right">{t('timesheet.adjustedHoursColumn')}</TableHeader>}
-          <TableHeader>{t('timesheet.descriptionColumn')}</TableHeader>
+          {isSuperAdmin && showAdjustedBlock && <AdjustedHeaders />}
+          {showDescription && <TableHeader>{t('timesheet.descriptionColumn')}</TableHeader>}
         </TableRow>
       </TableHead>
       <TableBody>
-        {entries.map(entry => (
+        {entries.map(entry => {
+          const draft = draftOf(entry);
+          return (
           <TableRow key={entry.id}>
             <TableCell className="whitespace-nowrap">{formatDate(entry.date)}</TableCell>
             {showConsultantColumn && <TableCell>{entry.consultantName}</TableCell>}
             <TableCell>{entry.projectName}</TableCell>
-            <TableCell>{entry.subphaseName || '-'}</TableCell>
-            <TableCell className="max-w-[200px] truncate">{entry.ticketCode || '-'}</TableCell>
+            {showSubphase && <TableCell>{entry.subphaseName || '-'}</TableCell>}
+            {showTicket && <TableCell className="max-w-[200px] truncate">{entry.ticketCode || '-'}</TableCell>}
             <TableCell className="whitespace-nowrap">{entry.startTime.slice(0, 5)}</TableCell>
             <TableCell className="whitespace-nowrap">{entry.endTime.slice(0, 5)}</TableCell>
             <TableCell className="text-right font-medium whitespace-nowrap">{Number(entry.hours).toFixed(2)}</TableCell>
-            {isSuperAdmin && (
-              <TableCell className="text-right">
+            {isSuperAdmin && showAdjustedBlock && (
+              <TableCell className="text-center">
                 <input
-                  type="number"
-                  step="1"
-                  min="0"
-                  max="24"
-                  value={adjustedHoursDraft[entry.id] ?? entry.adjustedHours ?? ''}
-                  onChange={(e) => setAdjustedHoursDraft((prev) => ({ ...prev, [entry.id]: e.target.value }))}
-                  onBlur={(e) => handleAdjustedHoursBlur(entry, e.target.value)}
-                  className="w-20 rounded-md border border-border bg-surface-2 px-2 py-1 text-right text-sm font-mono text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+                  type="time"
+                  data-row-id={entry.id}
+                  value={draft.adjustedStartTime}
+                  onChange={(e) => setDraftField(entry, 'adjustedStartTime', e.target.value)}
+                  onBlur={(e) => handleAdjustedTimeBlur(entry, e)}
+                  className="w-24 rounded-md border border-border bg-surface-2 px-2 py-1 text-center text-sm font-mono text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
                 />
               </TableCell>
             )}
-            <TableCell className="max-w-[250px] truncate">{entry.description || '-'}</TableCell>
+            {isSuperAdmin && showAdjustedBlock && (
+              <TableCell className="text-center">
+                <input
+                  type="time"
+                  data-row-id={entry.id}
+                  value={draft.adjustedEndTime}
+                  onChange={(e) => setDraftField(entry, 'adjustedEndTime', e.target.value)}
+                  onBlur={(e) => handleAdjustedTimeBlur(entry, e)}
+                  className="w-24 rounded-md border border-border bg-surface-2 px-2 py-1 text-center text-sm font-mono text-text-primary focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none"
+                />
+              </TableCell>
+            )}
+            {isSuperAdmin && showAdjustedBlock && (
+              <TableCell className="text-right font-medium whitespace-nowrap">{Number(entry.adjustedHours ?? 0).toFixed(2)}</TableCell>
+            )}
+            {showDescription && <TableCell className="max-w-[250px] truncate">{entry.description || '-'}</TableCell>}
           </TableRow>
-        ))}
+          );
+        })}
         {/* Total row */}
         <tr className="bg-surface-2 font-semibold">
-          <td colSpan={(showConsultantColumn ? 7 : 6)} className="px-4 py-3.5 text-sm text-text-secondary text-right">
+          <td colSpan={totalLabelColSpan} className="px-4 py-3.5 text-sm text-text-secondary text-right">
             {t('timesheet.totalLabel')}
           </td>
           <td className="px-4 py-3.5 text-sm text-text-secondary text-right font-bold">
             {totalHours}h
           </td>
-          {isSuperAdmin && (
+          {isSuperAdmin && showAdjustedBlock && <AdjustedTotalSpacer />}
+          {isSuperAdmin && showAdjustedBlock && (
             <td className="px-4 py-3.5 text-sm text-text-secondary text-right font-bold">
               {totalAdjustedHours}h
             </td>
           )}
-          <td className="px-4 py-3.5" />
+          {showDescription && <td className="px-4 py-3.5" />}
         </tr>
       </TableBody>
     </Table>

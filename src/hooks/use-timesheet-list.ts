@@ -108,8 +108,8 @@ export function useTimesheetList() {
     setRefreshKey(k => k + 1);
   }, []);
 
-  const updateEntryAdjustedHours = useCallback((entryId: string, adjustedHours: string) => {
-    setEntries(prev => prev.map(e => (e.id === entryId ? { ...e, adjustedHours } : e)));
+  const updateEntryAdjustedTime = useCallback((entryId: string, adjusted: { adjustedStartTime: string; adjustedEndTime: string; adjustedHours: string }) => {
+    setEntries(prev => prev.map(e => (e.id === entryId ? { ...e, ...adjusted } : e)));
   }, []);
 
   return {
@@ -131,6 +131,6 @@ export function useTimesheetList() {
     isSuperAdmin,
     user,
     refetch,
-    updateEntryAdjustedHours,
+    updateEntryAdjustedTime,
   };
 }
