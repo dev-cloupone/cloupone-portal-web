@@ -119,4 +119,5 @@ export interface TimeEntryListParams {
 export interface ConsultantOption {
   id: string;
   name: string;
+  isActive: boolean;
 }

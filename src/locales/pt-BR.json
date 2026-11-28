@@ -90,6 +90,8 @@
     "allClients": "Todos os clientes",
     "allConsultants": "Todos os consultores",
     "consultant": "Consultor",
+    "searchConsultant": "Buscar consultor...",
+    "showInactiveConsultants": "Mostrar inativos",
     "project": "Projeto",
     "role": "Função",
     "user": "Usuário",

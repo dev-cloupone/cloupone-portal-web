@@ -39,6 +39,7 @@ export interface ProjectAllocation {
   userId: string;
   userName: string;
   userEmail: string;
+  isActive: boolean;
   costRate?: string;
   billingRate?: string;
   partnerBillingRate?: string;

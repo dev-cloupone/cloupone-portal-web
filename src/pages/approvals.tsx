@@ -9,9 +9,11 @@ import { Select } from '../components/ui/select';
 import { Skeleton } from '../components/ui/skeleton';
 import { MonthDetail } from '../components/approvals/month-detail';
 import { ReopenMonthModal } from '../components/approvals/reopen-month-modal';
+import { ConsultantFilterSelect } from '../components/shared/consultant-filter-select';
 import { useMonthlyApprovals } from '../hooks/use-monthly-approvals';
 import { useNavItems } from '../hooks/use-nav-items';
 import * as consultantService from '../services/consultant.service';
+import type { ConsultantOption } from '../types/time-entry.types';
 import type { MonthlyTimesheet } from '../types/monthly-timesheet.types';
 import { getShortMonthName } from '../utils/formatters';
 
@@ -32,12 +34,12 @@ export default function ApprovalsPage() {
     goToPreviousMonth, goToNextMonth, goToToday,
   } = useMonthlyApprovals();
 
-  const [consultantOptions, setConsultantOptions] = useState<{ value: string; label: string }[]>([]);
+  const [consultantOptions, setConsultantOptions] = useState<ConsultantOption[]>([]);
   const [reopenTarget, setReopenTarget] = useState<MonthlyTimesheet | null>(null);
 
   useEffect(() => {
     consultantService.listConsultants({ page: 1, limit: 100 })
-      .then((result) => setConsultantOptions(result.data.map((c) => ({ value: c.userId, label: c.userName }))))
+      .then((result) => setConsultantOptions(result.data.map((c) => ({ id: c.userId, name: c.userName, isActive: c.isActive }))))
       .catch(() => {});
   }, []);
 
@@ -112,14 +114,12 @@ export default function ApprovalsPage() {
             />
           </div>
           <div className="w-56">
-            <Select
+            <ConsultantFilterSelect
               label={t('approvals.filterConsultant')}
-              options={[
-                { value: '', label: t('approvals.allConsultants') },
-                ...consultantOptions,
-              ]}
+              options={consultantOptions}
               value={filters.userId ?? ''}
               onChange={(v) => updateFilters({ userId: v || undefined })}
+              specialOptions={[{ value: '', label: t('approvals.allConsultants') }]}
             />
           </div>
         </div>

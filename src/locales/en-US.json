@@ -90,6 +90,8 @@
     "allClients": "All clients",
     "allConsultants": "All consultants",
     "consultant": "Consultant",
+    "searchConsultant": "Search consultant...",
+    "showInactiveConsultants": "Show inactive",
     "project": "Project",
     "role": "Role",
     "user": "User",

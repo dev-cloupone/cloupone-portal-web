@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Search, X, SlidersHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import { Input } from '../ui/input';
 import { Select } from '../ui/select';
+import { ConsultantFilterSelect } from '../shared/consultant-filter-select';
 import {
   TICKET_STATUS_LABELS,
   TICKET_TYPE_LABELS,
@@ -88,11 +89,6 @@ export function TicketFilters({ values, onChange, projects, consultants, showCon
     ...projects.map((p) => ({ value: p.id, label: p.name })),
   ];
 
-  const consultantOptions = [
-    { value: '', label: t('tickets.allConsultants') },
-    ...(consultants || []).map((c) => ({ value: c.id, label: c.name })),
-  ];
-
   const activeCount = countActiveSelectFilters(values);
 
   function handleChange(field: keyof TicketFilterValues, value: string) {
@@ -172,10 +168,11 @@ export function TicketFilters({ values, onChange, projects, consultants, showCon
           />
 
           {showConsultantFilter && (
-            <Select
-              options={consultantOptions}
+            <ConsultantFilterSelect
+              options={consultants || []}
               value={values.assignedTo}
               onChange={(value) => handleChange('assignedTo', value)}
+              specialOptions={[{ value: '', label: t('tickets.allConsultants') }]}
             />
           )}
         </div>

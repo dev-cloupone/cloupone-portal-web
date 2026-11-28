@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Select } from '../ui/select';
 import { Button } from '../ui/button';
+import { ConsultantFilterSelect } from '../shared/consultant-filter-select';
 import type { ConsultantOption } from '../../types/time-entry.types';
 
 interface ListFiltersProps {
@@ -27,12 +28,6 @@ export function ListFilters({
   projects,
 }: ListFiltersProps) {
   const { t } = useTranslation();
-  const consultantOptions = [
-    { value: '', label: t('timesheet.myEntries') },
-    { value: '__all__', label: t('timesheet.allEntries') },
-    ...consultants.map(c => ({ value: c.id, label: c.name })),
-  ];
-
   const projectOptions = [
     { value: '', label: t('timesheet.allProjects') },
     ...projects.map(p => ({ value: p.id, label: p.name })),
@@ -54,11 +49,15 @@ export function ListFilters({
     <div className="flex flex-wrap items-end gap-3">
       {showConsultantFilter && (
         <div className="min-w-[180px]">
-          <Select
+          <ConsultantFilterSelect
             label={t('common.consultant')}
-            options={consultantOptions}
+            options={consultants}
             value={consultantValue}
             onChange={handleConsultantChange}
+            specialOptions={[
+              { value: '', label: t('timesheet.myEntries') },
+              { value: '__all__', label: t('timesheet.allEntries') },
+            ]}
           />
         </div>
       )}
