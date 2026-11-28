@@ -10,12 +10,14 @@ import { Select } from '../../components/ui/select';
 import { Skeleton } from '../../components/ui/skeleton';
 import { Table, TableHead, TableBody, TableRow, TableHeader, TableCell } from '../../components/ui/table';
 import { PaginationControls } from '../../components/ui/pagination-controls';
+import { ConsultantFilterSelect } from '../../components/shared/consultant-filter-select';
 import * as paymentService from '../../services/consultant-payment.service';
 import * as consultantService from '../../services/consultant.service';
 import { formatApiError } from '../../services/api';
 import { useToastStore } from '../../stores/toast.store';
 import { useNavItems } from '../../hooks/use-nav-items';
 import type { ConsultantPayment } from '../../types/financial.types';
+import type { ConsultantOption } from '../../types/time-entry.types';
 import type { PaginationMeta } from '../../types/pagination.types';
 import { formatCurrency, getShortMonthName } from '../../utils/formatters';
 
@@ -60,7 +62,7 @@ export default function PaymentHoursListPage() {
   const [page, setPage] = useState(1);
 
   // Options
-  const [consultantOptions, setConsultantOptions] = useState<{ value: string; label: string }[]>([]);
+  const [consultantOptions, setConsultantOptions] = useState<ConsultantOption[]>([]);
 
   function goToPreviousMonth() {
     setCurrentMonth((prev) => {
@@ -124,7 +126,7 @@ export default function PaymentHoursListPage() {
     async function loadOptions() {
       try {
         const consultants = await consultantService.listConsultants({ page: 1, limit: 100 });
-        setConsultantOptions(consultants.data.map((c) => ({ value: c.userId, label: c.userName })));
+        setConsultantOptions(consultants.data.map((c) => ({ id: c.userId, name: c.userName, isActive: c.isActive })));
       } catch { /* silent */ }
     }
     loadOptions();
@@ -186,9 +188,9 @@ export default function PaymentHoursListPage() {
         {/* Filters */}
         <div className="flex flex-wrap gap-3 items-end">
           <div className="w-48">
-            <Select
+            <ConsultantFilterSelect
               label={t('common.consultant')}
-              options={[{ value: '', label: t('common.all') }, ...consultantOptions]}
+              options={consultantOptions}
               value={filterConsultant}
               onChange={setFilterConsultant}
             />

@@ -5,10 +5,10 @@ import { SidebarLayout } from '../components/ui/sidebar-layout';
 import { MonthNavigator } from '../components/ui/month-navigator';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
-import { Select } from '../components/ui/select';
 import { Modal } from '../components/ui/modal';
 import { Skeleton } from '../components/ui/skeleton';
 import { Table, TableHead, TableBody, TableRow, TableHeader, TableCell } from '../components/ui/table';
+import { ConsultantFilterSelect } from '../components/shared/consultant-filter-select';
 import * as expenseService from '../services/expense.service';
 import { BASE_URL } from '../services/api';
 import * as consultantService from '../services/consultant.service';
@@ -19,6 +19,7 @@ import { useNavItems } from '../hooks/use-nav-items';
 import { toMonthString } from '../utils/formatters';
 import { useLocaleStore } from '../stores/locale.store';
 import type { PendingExpense } from '../types/expense.types';
+import type { ConsultantOption } from '../types/time-entry.types';
 
 interface PendingExpenseGroup {
   key: string;
@@ -97,7 +98,7 @@ export default function ExpenseApprovalsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filterConsultant, setFilterConsultant] = useState('');
-  const [consultantOptions, setConsultantOptions] = useState<{ value: string; label: string }[]>([]);
+  const [consultantOptions, setConsultantOptions] = useState<ConsultantOption[]>([]);
 
   const [currentMonth, setCurrentMonth] = useState(() => toMonthString(new Date()));
 
@@ -151,7 +152,7 @@ export default function ExpenseApprovalsPage() {
   async function loadConsultants() {
     try {
       const result = await consultantService.listConsultants({ page: 1, limit: 100 });
-      setConsultantOptions(result.data.map((c) => ({ value: c.userId, label: c.userName })));
+      setConsultantOptions(result.data.map((c) => ({ id: c.userId, name: c.userName, isActive: c.isActive })));
     } catch {
       /* silent */
     }
@@ -268,14 +269,12 @@ export default function ExpenseApprovalsPage() {
         </div>
         <div className="flex gap-3 items-end">
           <div className="w-56">
-            <Select
+            <ConsultantFilterSelect
               label={t('expenses.filterConsultant')}
-              options={[
-                { value: '', label: t('common.allConsultants') },
-                ...consultantOptions,
-              ]}
+              options={consultantOptions}
               value={filterConsultant}
               onChange={setFilterConsultant}
+              specialOptions={[{ value: '', label: t('common.allConsultants') }]}
             />
           </div>
           {selected.size > 0 && (

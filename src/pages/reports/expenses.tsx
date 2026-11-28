@@ -7,6 +7,7 @@ import { Card } from '../../components/ui/card';
 import { Button } from '../../components/ui/button';
 import { Select } from '../../components/ui/select';
 import { Table, TableHead, TableBody, TableRow, TableHeader, TableCell } from '../../components/ui/table';
+import { ConsultantFilterSelect } from '../../components/shared/consultant-filter-select';
 import { useNavItems } from '../../hooks/use-nav-items';
 import { reportCatalogService } from '../../services/report-catalog.service';
 import * as projectService from '../../services/project.service';
@@ -17,6 +18,7 @@ import { formatApiError } from '../../services/api';
 import { WeekMultiSelect } from './components/week-multi-select';
 import type { ProjectExpensePeriod } from '../../types/expense.types';
 import type { ExpenseReportResult } from '../../types/report.types';
+import type { ConsultantOption } from '../../types/time-entry.types';
 import { formatCurrency } from '../../utils/formatters';
 import { useLocaleStore } from '../../stores/locale.store';
 
@@ -32,7 +34,6 @@ function formatWeekRange(weekStart: string, weekEnd: string): string {
 }
 
 interface ProjectOption { value: string; label: string; }
-interface ConsultantOption { value: string; label: string; }
 
 export default function ExpenseReportPage() {
   const navItems = useNavItems();
@@ -87,7 +88,7 @@ export default function ExpenseReportPage() {
       .catch(() => setPeriods([]));
     projectService.listAllocations(projectId)
       .then((res) => {
-        setConsultants(res.data.map((a) => ({ value: a.userId, label: a.userName })));
+        setConsultants(res.data.map((a) => ({ id: a.userId, name: a.userName, isActive: a.isActive })));
       })
       .catch(() => setConsultants([]));
     setSelectedWeekIds([]);
@@ -184,10 +185,9 @@ export default function ExpenseReportPage() {
               />
             </div>
             <div>
-              <Select
+              <ConsultantFilterSelect
                 label={t('common.consultant')}
-                placeholder={t('common.all')}
-                options={[{ value: '', label: t('common.all') }, ...consultants]}
+                options={consultants}
                 value={consultantId}
                 onChange={setConsultantId}
               />
