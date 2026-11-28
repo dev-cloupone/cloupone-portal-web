@@ -552,6 +552,8 @@
     "importedSuccess_other": "{{count}} apontamentos importados com sucesso!",
     "skippedLines": "{{count}} linha ignorada",
     "skippedLines_other": "{{count}} linhas ignoradas",
+    "columnsButtonLabel": "Colunas",
+    "resetColumnsLabel": "Restaurar padrão",
     "statusColumn": "Status"
   },
   "expenses": {

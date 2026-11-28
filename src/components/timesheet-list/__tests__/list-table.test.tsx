@@ -52,6 +52,10 @@ function renderTable() {
       filtering={false}
       showConsultantColumn={false}
       isSuperAdmin={true}
+      showSubphase={true}
+      showTicket={true}
+      showDescription={true}
+      showAdjustedBlock={true}
       onAdjustedTimeSaved={onAdjustedTimeSaved}
     />,
   )

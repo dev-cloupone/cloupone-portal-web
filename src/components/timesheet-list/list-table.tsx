@@ -14,6 +14,10 @@ interface ListTableProps {
   filtering: boolean;
   showConsultantColumn: boolean;
   isSuperAdmin: boolean;
+  showSubphase: boolean;
+  showTicket: boolean;
+  showDescription: boolean;
+  showAdjustedBlock: boolean;
   onAdjustedTimeSaved: (entryId: string, adjusted: { adjustedStartTime: string; adjustedEndTime: string; adjustedHours: string }) => void;
 }
 
@@ -59,11 +63,21 @@ function SkeletonRow({ cols }: { cols: number }) {
   );
 }
 
-export function ListTable({ entries, totalHours, loading, filtering, showConsultantColumn, isSuperAdmin, onAdjustedTimeSaved }: ListTableProps) {
+export function ListTable({ entries, totalHours, loading, filtering, showConsultantColumn, isSuperAdmin, showSubphase, showTicket, showDescription, showAdjustedBlock, onAdjustedTimeSaved }: ListTableProps) {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const [adjustedTimeDraft, setAdjustedTimeDraft] = useState<Record<string, AdjustedTimeDraft>>({});
-  const colCount = (showConsultantColumn ? 9 : 8) + (isSuperAdmin ? 3 : 0);
+  const colCount =
+    (showConsultantColumn ? 6 : 5)
+    + (showSubphase ? 1 : 0)
+    + (showTicket ? 1 : 0)
+    + (showDescription ? 1 : 0)
+    + (isSuperAdmin && showAdjustedBlock ? 3 : 0);
+  const totalLabelColSpan =
+    4 // Data, Projeto, Início, Fim (fixas, antes da coluna Horas)
+    + (showConsultantColumn ? 1 : 0)
+    + (showSubphase ? 1 : 0)
+    + (showTicket ? 1 : 0);
 
   function defaultDraft(entry: TimeEntryListItem): AdjustedTimeDraft {
     const { start, end } = resolveAdjustedTime(entry);
@@ -122,13 +136,13 @@ export function ListTable({ entries, totalHours, loading, filtering, showConsult
             <TableHeader>{t('timesheet.dateColumn')}</TableHeader>
             {showConsultantColumn && <TableHeader>{t('timesheet.consultantColumn')}</TableHeader>}
             <TableHeader>{t('timesheet.projectColumn')}</TableHeader>
-            <TableHeader>{t('timesheet.subphaseColumn')}</TableHeader>
-            <TableHeader>{t('timesheet.ticketColumn')}</TableHeader>
+            {showSubphase && <TableHeader>{t('timesheet.subphaseColumn')}</TableHeader>}
+            {showTicket && <TableHeader>{t('timesheet.ticketColumn')}</TableHeader>}
             <TableHeader>{t('timesheet.startColumn')}</TableHeader>
             <TableHeader>{t('timesheet.endColumn')}</TableHeader>
             <TableHeader>{t('timesheet.hoursColumn')}</TableHeader>
-            {isSuperAdmin && <AdjustedHeaders />}
-            <TableHeader>{t('timesheet.descriptionColumn')}</TableHeader>
+            {isSuperAdmin && showAdjustedBlock && <AdjustedHeaders />}
+            {showDescription && <TableHeader>{t('timesheet.descriptionColumn')}</TableHeader>}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -155,13 +169,13 @@ export function ListTable({ entries, totalHours, loading, filtering, showConsult
           <TableHeader>{t('timesheet.dateColumn')}</TableHeader>
           {showConsultantColumn && <TableHeader>{t('timesheet.consultantColumn')}</TableHeader>}
           <TableHeader>{t('timesheet.projectColumn')}</TableHeader>
-          <TableHeader>{t('timesheet.subphaseColumn')}</TableHeader>
-          <TableHeader>{t('timesheet.ticketColumn')}</TableHeader>
+          {showSubphase && <TableHeader>{t('timesheet.subphaseColumn')}</TableHeader>}
+          {showTicket && <TableHeader>{t('timesheet.ticketColumn')}</TableHeader>}
           <TableHeader>{t('timesheet.startColumn')}</TableHeader>
           <TableHeader>{t('timesheet.endColumn')}</TableHeader>
           <TableHeader className="text-right">{t('timesheet.hoursColumn')}</TableHeader>
-          {isSuperAdmin && <AdjustedHeaders />}
-          <TableHeader>{t('timesheet.descriptionColumn')}</TableHeader>
+          {isSuperAdmin && showAdjustedBlock && <AdjustedHeaders />}
+          {showDescription && <TableHeader>{t('timesheet.descriptionColumn')}</TableHeader>}
         </TableRow>
       </TableHead>
       <TableBody>
@@ -172,12 +186,12 @@ export function ListTable({ entries, totalHours, loading, filtering, showConsult
             <TableCell className="whitespace-nowrap">{formatDate(entry.date)}</TableCell>
             {showConsultantColumn && <TableCell>{entry.consultantName}</TableCell>}
             <TableCell>{entry.projectName}</TableCell>
-            <TableCell>{entry.subphaseName || '-'}</TableCell>
-            <TableCell className="max-w-[200px] truncate">{entry.ticketCode || '-'}</TableCell>
+            {showSubphase && <TableCell>{entry.subphaseName || '-'}</TableCell>}
+            {showTicket && <TableCell className="max-w-[200px] truncate">{entry.ticketCode || '-'}</TableCell>}
             <TableCell className="whitespace-nowrap">{entry.startTime.slice(0, 5)}</TableCell>
             <TableCell className="whitespace-nowrap">{entry.endTime.slice(0, 5)}</TableCell>
             <TableCell className="text-right font-medium whitespace-nowrap">{Number(entry.hours).toFixed(2)}</TableCell>
-            {isSuperAdmin && (
+            {isSuperAdmin && showAdjustedBlock && (
               <TableCell className="text-center">
                 <input
                   type="time"
@@ -189,7 +203,7 @@ export function ListTable({ entries, totalHours, loading, filtering, showConsult
                 />
               </TableCell>
             )}
-            {isSuperAdmin && (
+            {isSuperAdmin && showAdjustedBlock && (
               <TableCell className="text-center">
                 <input
                   type="time"
@@ -201,28 +215,28 @@ export function ListTable({ entries, totalHours, loading, filtering, showConsult
                 />
               </TableCell>
             )}
-            {isSuperAdmin && (
+            {isSuperAdmin && showAdjustedBlock && (
               <TableCell className="text-right font-medium whitespace-nowrap">{Number(entry.adjustedHours ?? 0).toFixed(2)}</TableCell>
             )}
-            <TableCell className="max-w-[250px] truncate">{entry.description || '-'}</TableCell>
+            {showDescription && <TableCell className="max-w-[250px] truncate">{entry.description || '-'}</TableCell>}
           </TableRow>
           );
         })}
         {/* Total row */}
         <tr className="bg-surface-2 font-semibold">
-          <td colSpan={(showConsultantColumn ? 7 : 6)} className="px-4 py-3.5 text-sm text-text-secondary text-right">
+          <td colSpan={totalLabelColSpan} className="px-4 py-3.5 text-sm text-text-secondary text-right">
             {t('timesheet.totalLabel')}
           </td>
           <td className="px-4 py-3.5 text-sm text-text-secondary text-right font-bold">
             {totalHours}h
           </td>
-          {isSuperAdmin && <AdjustedTotalSpacer />}
-          {isSuperAdmin && (
+          {isSuperAdmin && showAdjustedBlock && <AdjustedTotalSpacer />}
+          {isSuperAdmin && showAdjustedBlock && (
             <td className="px-4 py-3.5 text-sm text-text-secondary text-right font-bold">
               {totalAdjustedHours}h
             </td>
           )}
-          <td className="px-4 py-3.5" />
+          {showDescription && <td className="px-4 py-3.5" />}
         </tr>
       </TableBody>
     </Table>

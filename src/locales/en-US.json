@@ -552,6 +552,8 @@
     "importedSuccess_other": "{{count}} entries imported successfully!",
     "skippedLines": "{{count}} line skipped",
     "skippedLines_other": "{{count}} lines skipped",
+    "columnsButtonLabel": "Columns",
+    "resetColumnsLabel": "Reset to default",
     "statusColumn": "Status"
   },
   "expenses": {
