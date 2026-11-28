@@ -4,6 +4,7 @@ import autoTable from 'jspdf-autotable';
 import type { TimeEntryListItem } from '../types/time-entry.types';
 import { useLocaleStore } from '../stores/locale.store';
 import { formatCurrency } from './formatters';
+import { resolveAdjustedTime } from './adjusted-time';
 
 const BRAND_COLOR: [number, number, number] = [96, 165, 250];
 
@@ -73,6 +74,8 @@ function buildRows(
 ): string[][] {
   return entries.map(e => {
     const hoursValue = Number(e[hoursField] ?? e.hours);
+    const isAdjusted = hoursField === 'adjustedHours';
+    const { start: rowStart, end: rowEnd } = isAdjusted ? resolveAdjustedTime(e) : { start: e.startTime, end: e.endTime };
     const row: string[] = [formatDate(e.date)];
     if (showConsultant) row.push(e.consultantName);
     row.push(
@@ -80,8 +83,8 @@ function buildRows(
       e.phaseName || '-',
       e.subphaseName || '-',
       e.ticketCode || '-',
-      e.startTime.slice(0, 5),
-      e.endTime.slice(0, 5),
+      rowStart.slice(0, 5),
+      rowEnd.slice(0, 5),
       hoursValue.toFixed(2),
       e.description || '-',
     );

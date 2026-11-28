@@ -29,10 +29,10 @@ export async function getTimeEntryList(params: TimeEntryListParams): Promise<Tim
   return api<TimeEntryListResponse>(`/time-entries/list?${searchParams.toString()}`);
 }
 
-export async function updateAdjustedHours(entryId: string, adjustedHours: string): Promise<TimeEntryListItem> {
-  return api<TimeEntryListItem>(`/time-entries/${entryId}/adjusted-hours`, {
+export async function updateAdjustedTime(entryId: string, adjustedStartTime: string, adjustedEndTime: string): Promise<TimeEntryListItem> {
+  return api<TimeEntryListItem>(`/time-entries/${entryId}/adjusted-time`, {
     method: 'PATCH',
-    body: JSON.stringify({ adjustedHours }),
+    body: JSON.stringify({ adjustedStartTime, adjustedEndTime }),
   });
 }
 

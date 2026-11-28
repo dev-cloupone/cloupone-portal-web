@@ -93,6 +93,8 @@ export interface TimeEntryListItem {
   ticketId: string | null;
   ticketCode: string | null;
   ticketTitle: string | null;
+  adjustedStartTime?: string;
+  adjustedEndTime?: string;
   adjustedHours?: string;
   billingRate?: string;
   costRate?: string;
