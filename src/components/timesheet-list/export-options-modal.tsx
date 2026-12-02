@@ -4,7 +4,7 @@ import { Modal } from '../ui/modal';
 import { Button } from '../ui/button';
 import { formatCurrency } from '../../utils/formatters';
 import type { TimeEntryListItem } from '../../types/time-entry.types';
-import type { RateColumnsOptions, RateSource } from '../../utils/timesheet-export';
+import type { RateColumnsOptions, RateColumnSelection } from '../../utils/timesheet-export';
 
 export interface ExportSelection {
   hoursField: 'hours' | 'adjustedHours';
@@ -21,18 +21,18 @@ interface ExportOptionsModalProps {
 export function ExportOptionsModal({ isOpen, onClose, entries, onConfirm }: ExportOptionsModalProps) {
   const { t } = useTranslation();
   const [hoursField, setHoursField] = useState<'hours' | 'adjustedHours'>('hours');
-  const [clientRateSource, setClientRateSource] = useState<RateSource>('real');
-  const [consultantRateSource, setConsultantRateSource] = useState<RateSource>('real');
+  const [clientRateSource, setClientRateSource] = useState<RateColumnSelection>('real');
+  const [consultantRateSource, setConsultantRateSource] = useState<RateColumnSelection>('real');
 
   function hoursOf(entry: TimeEntryListItem): number {
     return Number(entry[hoursField] ?? entry.hours);
   }
 
-  const clientTotal = entries.reduce((sum, e) => {
+  const clientTotal = clientRateSource === 'none' ? null : entries.reduce((sum, e) => {
     const rate = Number((clientRateSource === 'partner' ? e.partnerBillingRate : e.billingRate) ?? 0);
     return sum + rate * hoursOf(e);
   }, 0);
-  const consultantTotal = entries.reduce((sum, e) => {
+  const consultantTotal = consultantRateSource === 'none' ? null : entries.reduce((sum, e) => {
     const rate = Number((consultantRateSource === 'partner' ? e.partnerCostRate : e.costRate) ?? 0);
     return sum + rate * hoursOf(e);
   }, 0);
@@ -87,7 +87,9 @@ export function ExportOptionsModal({ isOpen, onClose, entries, onConfirm }: Expo
             <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
               {t('timesheet.exportClientRateLabel')}
             </span>
-            <span className="font-mono text-xs text-text-tertiary">{formatCurrency(clientTotal)}</span>
+            {clientTotal !== null && (
+              <span className="font-mono text-xs text-text-tertiary">{formatCurrency(clientTotal)}</span>
+            )}
           </label>
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
@@ -112,6 +114,17 @@ export function ExportOptionsModal({ isOpen, onClose, entries, onConfirm }: Expo
               />
               {t('timesheet.exportRateSourcePartner')}
             </label>
+            <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+              <input
+                type="radio"
+                name="export-client-rate-source"
+                value="none"
+                checked={clientRateSource === 'none'}
+                onChange={() => setClientRateSource('none')}
+                className="h-4 w-4 text-accent focus:ring-accent"
+              />
+              {t('timesheet.exportRateSourceNone')}
+            </label>
           </div>
         </div>
 
@@ -120,7 +133,9 @@ export function ExportOptionsModal({ isOpen, onClose, entries, onConfirm }: Expo
             <span className="text-xs font-semibold uppercase tracking-wider text-text-tertiary">
               {t('timesheet.exportConsultantRateLabel')}
             </span>
-            <span className="font-mono text-xs text-text-tertiary">{formatCurrency(consultantTotal)}</span>
+            {consultantTotal !== null && (
+              <span className="font-mono text-xs text-text-tertiary">{formatCurrency(consultantTotal)}</span>
+            )}
           </label>
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
@@ -144,6 +159,17 @@ export function ExportOptionsModal({ isOpen, onClose, entries, onConfirm }: Expo
                 className="h-4 w-4 text-accent focus:ring-accent"
               />
               {t('timesheet.exportRateSourcePartner')}
+            </label>
+            <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+              <input
+                type="radio"
+                name="export-consultant-rate-source"
+                value="none"
+                checked={consultantRateSource === 'none'}
+                onChange={() => setConsultantRateSource('none')}
+                className="h-4 w-4 text-accent focus:ring-accent"
+              />
+              {t('timesheet.exportRateSourceNone')}
             </label>
           </div>
         </div>
