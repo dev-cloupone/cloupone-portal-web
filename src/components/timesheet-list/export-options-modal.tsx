@@ -21,8 +21,8 @@ interface ExportOptionsModalProps {
 export function ExportOptionsModal({ isOpen, onClose, entries, onConfirm }: ExportOptionsModalProps) {
   const { t } = useTranslation();
   const [hoursField, setHoursField] = useState<'hours' | 'adjustedHours'>('hours');
-  const [clientRateSource, setClientRateSource] = useState<RateColumnSelection>('real');
-  const [consultantRateSource, setConsultantRateSource] = useState<RateColumnSelection>('real');
+  const [clientRateSource, setClientRateSource] = useState<RateColumnSelection>('none');
+  const [consultantRateSource, setConsultantRateSource] = useState<RateColumnSelection>('none');
 
   function hoursOf(entry: TimeEntryListItem): number {
     return Number(entry[hoursField] ?? entry.hours);
@@ -39,8 +39,8 @@ export function ExportOptionsModal({ isOpen, onClose, entries, onConfirm }: Expo
 
   function handleClose() {
     setHoursField('hours');
-    setClientRateSource('real');
-    setConsultantRateSource('real');
+    setClientRateSource('none');
+    setConsultantRateSource('none');
     onClose();
   }
 
