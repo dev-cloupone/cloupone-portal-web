@@ -531,6 +531,7 @@
     "exportConsultantRateLabel": "Valor consultor",
     "exportRateSourceReal": "Valor real",
     "exportRateSourcePartner": "Valor PN",
+    "exportRateSourceNone": "Não gerar",
     "exportConfirm": "Exportar",
     "importTitle": "Importar Apontamentos",
     "selectConsultant": "Selecione o consultor",

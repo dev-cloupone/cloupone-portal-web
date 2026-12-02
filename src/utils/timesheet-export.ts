@@ -19,10 +19,11 @@ async function loadLogoAsDataUrl(): Promise<string> {
 }
 
 export type RateSource = 'real' | 'partner';
+export type RateColumnSelection = RateSource | 'none';
 
 export interface RateColumnsOptions {
-  client: RateSource;
-  consultant: RateSource;
+  client: RateColumnSelection;
+  consultant: RateColumnSelection;
 }
 
 export interface ExportOptions {
@@ -50,19 +51,20 @@ function formatDate(dateStr: string): string {
 const CLIENT_TOTAL_HEADER = 'Total cliente';
 const CONSULTANT_TOTAL_HEADER = 'Total consultor';
 
-function clientRateOf(e: TimeEntryListItem, rateColumns: RateColumnsOptions): number {
-  return Number((rateColumns.client === 'partner' ? e.partnerBillingRate : e.billingRate) ?? 0);
+function clientRateOf(e: TimeEntryListItem, source: RateSource): number {
+  return Number((source === 'partner' ? e.partnerBillingRate : e.billingRate) ?? 0);
 }
 
-function consultantRateOf(e: TimeEntryListItem, rateColumns: RateColumnsOptions): number {
-  return Number((rateColumns.consultant === 'partner' ? e.partnerCostRate : e.costRate) ?? 0);
+function consultantRateOf(e: TimeEntryListItem, source: RateSource): number {
+  return Number((source === 'partner' ? e.partnerCostRate : e.costRate) ?? 0);
 }
 
 function getHeaders(showConsultant: boolean, rateColumns?: RateColumnsOptions): string[] {
   const headers = ['Data'];
   if (showConsultant) headers.push('Consultor');
   headers.push('Projeto', 'Fase', 'Subfase', 'Ticket', 'Início', 'Fim', 'Horas', 'Descrição');
-  if (rateColumns) headers.push(CLIENT_TOTAL_HEADER, CONSULTANT_TOTAL_HEADER);
+  if (rateColumns?.client && rateColumns.client !== 'none') headers.push(CLIENT_TOTAL_HEADER);
+  if (rateColumns?.consultant && rateColumns.consultant !== 'none') headers.push(CONSULTANT_TOTAL_HEADER);
   return headers;
 }
 
@@ -88,11 +90,11 @@ function buildRows(
       hoursValue.toFixed(2),
       e.description || '-',
     );
-    if (rateColumns) {
-      row.push(
-        formatCurrency(clientRateOf(e, rateColumns) * hoursValue),
-        formatCurrency(consultantRateOf(e, rateColumns) * hoursValue),
-      );
+    if (rateColumns?.client && rateColumns.client !== 'none') {
+      row.push(formatCurrency(clientRateOf(e, rateColumns.client) * hoursValue));
+    }
+    if (rateColumns?.consultant && rateColumns.consultant !== 'none') {
+      row.push(formatCurrency(consultantRateOf(e, rateColumns.consultant) * hoursValue));
     }
     return row;
   });
@@ -112,10 +114,14 @@ function buildTotalRow(
     ? totalHours
     : entries.reduce((sum, e) => sum + Number(e[hoursField] ?? e.hours), 0).toFixed(2);
 
-  if (rateColumns) {
-    const clientTotal = entries.reduce((sum, e) => sum + clientRateOf(e, rateColumns) * Number(e[hoursField] ?? e.hours), 0);
-    const consultantTotal = entries.reduce((sum, e) => sum + consultantRateOf(e, rateColumns) * Number(e[hoursField] ?? e.hours), 0);
+  const clientSource = rateColumns?.client;
+  if (clientSource && clientSource !== 'none') {
+    const clientTotal = entries.reduce((sum, e) => sum + clientRateOf(e, clientSource) * Number(e[hoursField] ?? e.hours), 0);
     totalRow[headers.indexOf(CLIENT_TOTAL_HEADER)] = formatCurrency(clientTotal);
+  }
+  const consultantSource = rateColumns?.consultant;
+  if (consultantSource && consultantSource !== 'none') {
+    const consultantTotal = entries.reduce((sum, e) => sum + consultantRateOf(e, consultantSource) * Number(e[hoursField] ?? e.hours), 0);
     totalRow[headers.indexOf(CONSULTANT_TOTAL_HEADER)] = formatCurrency(consultantTotal);
   }
 
@@ -186,7 +192,9 @@ export async function exportToPdf(options: ExportOptions) {
   const horasIdx = headers.indexOf('Horas');
   rows.push(buildTotalRow(headers, entries, totalHours, hoursField, rateColumns));
 
-  const hasExtraColumns = !!rateColumns;
+  const hasClientColumn = headers.includes(CLIENT_TOTAL_HEADER);
+  const hasConsultantColumn = headers.includes(CONSULTANT_TOTAL_HEADER);
+  const hasExtraColumns = hasClientColumn || hasConsultantColumn;
 
   const logoDataUrl = await loadLogoAsDataUrl();
 
@@ -227,10 +235,8 @@ export async function exportToPdf(options: ExportOptions) {
       [headers.indexOf('Início')]: { halign: 'center', cellWidth: 16 },
       [headers.indexOf('Fim')]: { halign: 'center', cellWidth: 16 },
       [horasIdx]: { halign: 'right', cellWidth: 16 },
-      ...(rateColumns ? {
-        [headers.indexOf(CLIENT_TOTAL_HEADER)]: { halign: 'right', cellWidth: 26 },
-        [headers.indexOf(CONSULTANT_TOTAL_HEADER)]: { halign: 'right', cellWidth: 26 },
-      } : {}),
+      ...(hasClientColumn ? { [headers.indexOf(CLIENT_TOTAL_HEADER)]: { halign: 'right', cellWidth: 26 } } : {}),
+      ...(hasConsultantColumn ? { [headers.indexOf(CONSULTANT_TOTAL_HEADER)]: { halign: 'right', cellWidth: 26 } } : {}),
     },
     didParseCell: (data) => {
       if (data.section === 'body' && data.row.index === lastRowIndex) {

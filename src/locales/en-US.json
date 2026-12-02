@@ -531,6 +531,7 @@
     "exportConsultantRateLabel": "Consultant rate",
     "exportRateSourceReal": "Real rate",
     "exportRateSourcePartner": "Partner rate (PN)",
+    "exportRateSourceNone": "Do not generate",
     "exportConfirm": "Export",
     "importTitle": "Import Entries",
     "selectConsultant": "Select consultant",

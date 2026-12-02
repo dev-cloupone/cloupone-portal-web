@@ -190,6 +190,50 @@ describe('exportToExcel - rate columns', () => {
     expect(row[9]).toContain('100')
     expect(row[10]).toContain('50')
   })
+
+  it('produz headers e linhas idênticos ao padrão quando client e consultant são "none"', () => {
+    exportToExcel({
+      entries: mockEntriesWithRates, totalHours: '1.00', currentMonth: '2024-06',
+      showConsultantColumn: false, rateColumns: { client: 'none', consultant: 'none' },
+    })
+    const sheetData = vi.mocked(XLSX.utils.aoa_to_sheet).mock.calls[0][0] as string[][]
+    const headers = sheetData[0]
+    expect(headers).toEqual(['Data', 'Projeto', 'Fase', 'Subfase', 'Ticket', 'Início', 'Fim', 'Horas', 'Descrição'])
+  })
+
+  it('gera somente a coluna Total consultor quando client é "none"', () => {
+    exportToExcel({
+      entries: mockEntriesWithRates, totalHours: '1.00', currentMonth: '2024-06',
+      showConsultantColumn: false, rateColumns: { client: 'none', consultant: 'real' },
+    })
+    const sheetData = vi.mocked(XLSX.utils.aoa_to_sheet).mock.calls[0][0] as string[][]
+    const headers = sheetData[0]
+    expect(headers).toEqual([
+      'Data', 'Projeto', 'Fase', 'Subfase', 'Ticket', 'Início', 'Fim', 'Horas', 'Descrição',
+      'Total consultor',
+    ])
+    const row = sheetData[1]
+    expect(row[9]).toContain('60')
+    const lastRow = sheetData[sheetData.length - 1]
+    expect(lastRow[9]).toContain('60')
+  })
+
+  it('gera somente a coluna Total cliente quando consultant é "none"', () => {
+    exportToExcel({
+      entries: mockEntriesWithRates, totalHours: '1.00', currentMonth: '2024-06',
+      showConsultantColumn: false, rateColumns: { client: 'real', consultant: 'none' },
+    })
+    const sheetData = vi.mocked(XLSX.utils.aoa_to_sheet).mock.calls[0][0] as string[][]
+    const headers = sheetData[0]
+    expect(headers).toEqual([
+      'Data', 'Projeto', 'Fase', 'Subfase', 'Ticket', 'Início', 'Fim', 'Horas', 'Descrição',
+      'Total cliente',
+    ])
+    const row = sheetData[1]
+    expect(row[9]).toContain('120')
+    const lastRow = sheetData[sheetData.length - 1]
+    expect(lastRow[9]).toContain('120')
+  })
 })
 
 describe('exportToPdf', () => {
@@ -238,6 +282,34 @@ describe('exportToPdf', () => {
     const callArgs = vi.mocked(autoTable).mock.calls[0][1] as Record<string, unknown>
     const styles = callArgs.styles as { fontSize: number }
     expect(styles.fontSize).toBe(8)
+  })
+
+  it('keeps fontSize at 8 and adds no extra columnStyles when client e consultant são "none"', async () => {
+    const autoTable = (await import('jspdf-autotable')).default
+    await exportToPdf({
+      entries: mockEntriesWithRates, totalHours: '1.00', currentMonth: '2024-06',
+      showConsultantColumn: false, rateColumns: { client: 'none', consultant: 'none' },
+    })
+    const callArgs = vi.mocked(autoTable).mock.calls[0][1] as Record<string, unknown>
+    const styles = callArgs.styles as { fontSize: number }
+    expect(styles.fontSize).toBe(8)
+    const head = callArgs.head as string[][]
+    expect(head[0]).not.toContain('Total cliente')
+    expect(head[0]).not.toContain('Total consultor')
+  })
+
+  it('adds columnStyles only for the active rate column when only one is selected', async () => {
+    const autoTable = (await import('jspdf-autotable')).default
+    await exportToPdf({
+      entries: mockEntriesWithRates, totalHours: '1.00', currentMonth: '2024-06',
+      showConsultantColumn: false, rateColumns: { client: 'real', consultant: 'none' },
+    })
+    const callArgs = vi.mocked(autoTable).mock.calls[0][1] as Record<string, unknown>
+    const head = callArgs.head as string[][]
+    const columnStyles = callArgs.columnStyles as Record<number, { halign: string }>
+    const clientTotalIdx = head[0].indexOf('Total cliente')
+    expect(head[0]).not.toContain('Total consultor')
+    expect(columnStyles[clientTotalIdx].halign).toBe('right')
   })
 
   it('adds styled total row', async () => {
