@@ -20,6 +20,9 @@ import { useTranslation } from 'react-i18next';
 import { getBillingTypeOptions, INSTALLMENT_STATUS_LABELS, INSTALLMENT_STATUS_VARIANTS } from '../../constants/project.constants';
 import { formatCurrency, parseCurrencyInput } from '../../utils/formatters';
 import { useLocaleStore } from '../../stores/locale.store';
+import { ProjectFinancialOverviewTab } from '../../components/project-financial/financial-overview-tab';
+
+type FinancialTab = 'config' | 'overview';
 
 export default function ProjectFinancialPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,6 +31,7 @@ export default function ProjectFinancialPage() {
   const navItems = useNavItems();
   const addToast = useToastStore((s) => s.addToast);
   const locale = useLocaleStore((s) => s.locale);
+  const [activeTab, setActiveTab] = useState<FinancialTab>('config');
 
   const [project, setProject] = useState<Project | null>(null);
   const [installments, setInstallments] = useState<ProjectInstallment[]>([]);
@@ -271,6 +275,30 @@ export default function ProjectFinancialPage() {
         </div>
       </div>
 
+      {/* Tabs */}
+      <div className="flex gap-1 border-b border-border mb-6">
+        <button
+          type="button"
+          onClick={() => setActiveTab('config')}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'config' ? 'text-accent border-accent' : 'text-text-secondary border-transparent hover:text-text-primary hover:border-border'}`}
+        >
+          {t('financialOverview.tabConfig')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('overview')}
+          className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === 'overview' ? 'text-accent border-accent' : 'text-text-secondary border-transparent hover:text-text-primary hover:border-border'}`}
+        >
+          {t('financialOverview.tabOverview')}
+        </button>
+      </div>
+
+      {activeTab === 'overview' && (
+        <ProjectFinancialOverviewTab projectId={id!} project={project} />
+      )}
+
+      {activeTab === 'config' && (
+      <>
       {/* Section 1: Billing Config */}
       <form onSubmit={handleSaveBilling} className="max-w-2xl space-y-4 mb-8">
         <h2 className="text-lg font-semibold text-text-primary">{t('projects.billingConfig')}</h2>
@@ -441,6 +469,8 @@ export default function ProjectFinancialPage() {
             </>
           )}
         </div>
+      )}
+      </>
       )}
 
       {/* Create Installment Modal */}
